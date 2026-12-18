@@ -5,20 +5,42 @@ import numpy as np
 import soundfile as sf
 import io
 
-st.set_page_config(page_title="Kikuyu Praise TTS", page_icon="🎤")
+st.set_page_config(page_title="Kikuyu Praise TTS", page_icon="🎤", layout="centered")
 
 st.title("🎤 Kikuyu Praise Music Helper")
-st.write("Type Kikuyu text and hear fluent pronunciation. Built for creating Kikuyu praise & worship music. Fully open source.")
+st.write("Generate fluent Kikuyu speech with different voices. Perfect for creating praise & worship music.")
 
 @st.cache_resource
 def load_model():
-    model_name = "gateremark/kikuyu-tts-v1"
+    model_name = "AI4Agric/kikuyu-multispeaker-tts-v1"
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = VitsModel.from_pretrained(model_name)
     model.eval()
     return tokenizer, model
 
 tokenizer, model = load_model()
+
+# Voice selection
+voice_options = {
+    "Voice 1": 0,
+    "Voice 2": 1,
+    "Voice 3": 2,
+    "Voice 4": 3,
+    "Voice 5": 4,
+    "Voice 6": 5,
+    "Voice 7": 6,
+    "Voice 8": 7,
+    "Voice 9": 8,
+    "Voice 10": 9
+}
+
+selected_voice = st.selectbox(
+    "Choose a Voice",
+    options=list(voice_options.keys()),
+    index=0
+)
+
+speaker_id = voice_options[selected_voice]
 
 text = st.text_area(
     "Enter Kikuyu text (or paste lyrics here)",
@@ -28,10 +50,10 @@ text = st.text_area(
 
 if st.button("Generate Speech", type="primary"):
     if text.strip():
-        with st.spinner("Generating Kikuyu speech..."):
+        with st.spinner(f"Generating speech with {selected_voice}..."):
             inputs = tokenizer(text.strip(), return_tensors="pt")
             with torch.no_grad():
-                output = model(**inputs).waveform
+                output = model(**inputs, speaker_id=speaker_id).waveform
             audio = output.squeeze().cpu().numpy()
             sampling_rate = model.config.sampling_rate
 
@@ -40,11 +62,13 @@ if st.button("Generate Speech", type="primary"):
             sf.write(buffer, audio, sampling_rate, format="WAV")
             buffer.seek(0)
 
+            st.success(f"Generated with {selected_voice}")
             st.audio(buffer, format="audio/wav")
+            
             st.download_button(
                 label="Download Audio",
                 data=buffer,
-                file_name="kikuyu_speech.wav",
+                file_name=f"kikuyu_{selected_voice.replace(' ', '_').lower()}.wav",
                 mime="audio/wav"
             )
     else:
@@ -63,7 +87,7 @@ Write a short Christian praise song chorus and two verses in Kikuyu language (G�
 Create Kikuyu gospel lyrics about the power of the name of Jesus. Make it suitable for praise and worship. Provide Kikuyu + English side by side.
 
 3. Copy only the Kikuyu part.
-4. Paste it in the box above and generate the audio.
+4. Paste it above, choose a voice, and generate the audio.
 """)
 
-st.caption("Open source • Powered by community fine-tuned MMS model • For personal praise music creation")
+st.caption("Open source • Multi-speaker Kikuyu TTS • For personal praise music creation")
